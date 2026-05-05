@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Notes App</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <span class="brand-name">Smart Notes</span>
+          <p class="brand-tag">
+            Digital note app untuk belajar dan produktivitas.
+          </p>
+        </div>
+        <button class="btn btn-primary" id="openModalBtn">
+          + Buat Catatan
+        </button>
+      </header>
+
+      <section class="search-panel">
+        <label for="searchInput">Cari catatan</label>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Cari judul atau isi catatan..."
+        />
+      </section>
+
+      <main class="notes-grid" id="notesGrid"></main>
+    </div>
+
+    <div class="modal" id="noteModal" aria-hidden="true">
+      <div class="modal-backdrop" id="modalBackdrop"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>Tambah Catatan</h2>
+          <button class="close-btn" id="closeModalBtn" aria-label="Tutup modal">
+            ×
+          </button>
+        </div>
+        <form id="noteForm" class="note-form">
+          <input
+            type="text"
+            id="noteTitle"
+            placeholder="Judul catatan"
+            maxlength="80"
+          />
+          <textarea
+            id="noteContent"
+            placeholder="Isi catatan"
+            rows="6"
+            maxlength="600"
+          ></textarea>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary" id="cancelBtn">
+              Batal
+            </button>
+            <button type="submit" class="btn btn-primary">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
