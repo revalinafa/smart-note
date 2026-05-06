@@ -53,6 +53,16 @@ button {
   backdrop-filter: blur(18px);
 }
 
+.brand {
+  flex: 1;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
 .brand-name {
   display: block;
   font-size: clamp(1.8rem, 2.3vw, 2.4rem);

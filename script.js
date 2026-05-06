@@ -1,5 +1,7 @@
 const STORAGE_KEY = "smart-notes-app";
 let notes = loadNotes();
+let trash = loadTrash();
+let isTrashView = false;
 
 const notesGrid = document.getElementById("notesGrid");
 const noteModal = document.getElementById("noteModal");
@@ -11,14 +13,24 @@ const noteForm = document.getElementById("noteForm");
 const noteTitle = document.getElementById("noteTitle");
 const noteContent = document.getElementById("noteContent");
 const searchInput = document.getElementById("searchInput");
+const toggleTrashBtn = document.getElementById("toggleTrashBtn");
 
 function loadNotes() {
   const saved = localStorage.getItem(STORAGE_KEY);
   return saved ? JSON.parse(saved) : [];
 }
 
+function loadTrash() {
+  const saved = localStorage.getItem(STORAGE_KEY + "-trash");
+  return saved ? JSON.parse(saved) : [];
+}
+
 function saveNotes() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+}
+
+function saveTrash() {
+  localStorage.setItem(STORAGE_KEY + "-trash", JSON.stringify(trash));
 }
 
 function openModal() {
@@ -42,7 +54,7 @@ function createNoteCard(note) {
   title.textContent = note.title;
   header.appendChild(title);
 
-  if (note.pinned) {
+  if (note.pinned && !isTrashView) {
     const badge = document.createElement("span");
     badge.className = "note-badge";
     badge.textContent = "📌 Penting";
@@ -62,20 +74,49 @@ function createNoteCard(note) {
   });
   meta.appendChild(date);
 
+  if (isTrashView) {
+    const deletedDate = document.createElement("span");
+    deletedDate.textContent =
+      "Dihapus: " +
+      new Date(note.deletedAt).toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+    meta.appendChild(deletedDate);
+  }
+
   const actions = document.createElement("div");
   actions.className = "note-actions";
 
-  const pinButton = document.createElement("button");
-  pinButton.className = "btn btn-secondary";
-  pinButton.textContent = note.pinned ? "Batal Pin" : "Pin";
-  pinButton.addEventListener("click", () => togglePin(note.id));
+  if (isTrashView) {
+    const restoreButton = document.createElement("button");
+    restoreButton.className = "btn btn-primary";
+    restoreButton.textContent = "Pulihkan";
+    restoreButton.addEventListener("click", () => restoreNote(note.id));
 
-  const deleteButton = document.createElement("button");
-  deleteButton.className = "btn btn-danger";
-  deleteButton.textContent = "Hapus";
-  deleteButton.addEventListener("click", () => deleteNote(note.id));
+    const permanentDeleteButton = document.createElement("button");
+    permanentDeleteButton.className = "btn btn-danger";
+    permanentDeleteButton.textContent = "Hapus Permanen";
+    permanentDeleteButton.addEventListener("click", () =>
+      permanentDeleteNote(note.id),
+    );
 
-  actions.append(pinButton, deleteButton);
+    actions.append(restoreButton, permanentDeleteButton);
+  } else {
+    const pinButton = document.createElement("button");
+    pinButton.className = "btn btn-secondary";
+    pinButton.textContent = note.pinned ? "Batal Pin" : "Pin";
+    pinButton.addEventListener("click", () => togglePin(note.id));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "btn btn-danger";
+    deleteButton.textContent = "Hapus";
+    deleteButton.addEventListener("click", () => deleteNote(note.id));
+
+    actions.append(pinButton, deleteButton);
+  }
+
   card.append(header, description, meta, actions);
 
   return card;
@@ -85,7 +126,8 @@ function renderNotes(filter = "") {
   const query = filter.trim().toLowerCase();
   notesGrid.innerHTML = "";
 
-  const filteredNotes = notes
+  const currentNotes = isTrashView ? trash : notes;
+  const filteredNotes = currentNotes
     .filter((note) => {
       return (
         note.title.toLowerCase().includes(query) ||
@@ -101,8 +143,10 @@ function renderNotes(filter = "") {
     const emptyState = document.createElement("div");
     emptyState.className = "empty-state";
     emptyState.textContent = query
-      ? "Tidak ada catatan yang cocok dengan pencarian."
-      : "Belum ada catatan. Klik tombol 'Buat Catatan' untuk menambahkan. ";
+      ? `Tidak ada ${isTrashView ? "catatan di tong sampah" : "catatan"} yang cocok dengan pencarian.`
+      : isTrashView
+        ? "Tong sampah kosong."
+        : "Belum ada catatan. Klik tombol 'Buat Catatan' untuk menambahkan.";
     notesGrid.appendChild(emptyState);
     return;
   }
@@ -136,9 +180,15 @@ function addNote(event) {
 }
 
 function deleteNote(id) {
-  notes = notes.filter((note) => note.id !== id);
-  saveNotes();
-  renderNotes(searchInput.value);
+  const noteToDelete = notes.find((note) => note.id === id);
+  if (noteToDelete) {
+    noteToDelete.deletedAt = Date.now();
+    trash.unshift(noteToDelete);
+    notes = notes.filter((note) => note.id !== id);
+    saveNotes();
+    saveTrash();
+    renderNotes(searchInput.value);
+  }
 }
 
 function togglePin(id) {
@@ -146,6 +196,31 @@ function togglePin(id) {
     note.id === id ? { ...note, pinned: !note.pinned } : note,
   );
   saveNotes();
+  renderNotes(searchInput.value);
+}
+
+function restoreNote(id) {
+  const noteToRestore = trash.find((note) => note.id === id);
+  if (noteToRestore) {
+    delete noteToRestore.deletedAt;
+    notes.unshift(noteToRestore);
+    trash = trash.filter((note) => note.id !== id);
+    saveNotes();
+    saveTrash();
+    renderNotes(searchInput.value);
+  }
+}
+
+function permanentDeleteNote(id) {
+  trash = trash.filter((note) => note.id !== id);
+  saveTrash();
+  renderNotes(searchInput.value);
+}
+
+function toggleTrashView() {
+  isTrashView = !isTrashView;
+  toggleTrashBtn.textContent = isTrashView ? "📝 Catatan" : "🗑️ Tong Sampah";
+  openModalBtn.style.display = isTrashView ? "none" : "inline-block";
   renderNotes(searchInput.value);
 }
 
@@ -157,6 +232,7 @@ noteForm.addEventListener("submit", addNote);
 searchInput.addEventListener("input", (event) => {
   renderNotes(event.target.value);
 });
+toggleTrashBtn.addEventListener("click", toggleTrashView);
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
